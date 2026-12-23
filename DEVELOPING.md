@@ -283,6 +283,15 @@ scope/asset types it's valid against. See `ares-plugin-nmap/src/main/resources/a
 for a complete, real example — this is the easiest way to understand the shape, and most new
 agent-executed-tool plugins start by copying it.
 
+## Default dashboards: `dashboards/*.json`
+
+A plugin that registers a project type can ship the dashboards its projects start with. Put one JSON file per
+dashboard in `src/main/resources/dashboards/`; no Java and no `ares-sdk` change is needed. Ares imports each as a
+dashboard template and makes it a default for the project types it names (declare the type in your
+`PluginLifecycle#onInstall`; a subtype without its own defaults inherits its parent's). Administrators own the
+template afterwards: raise `version` to update it, which only applies if nobody has edited it. The format is
+described in `ares-core/docs/DASHBOARDS.md`. A core without this feature ignores the files.
+
 ## See also
 
 - `PUBLISHING.md` — the repository format, how a version actually gets published, and how to
