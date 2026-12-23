@@ -148,7 +148,7 @@ rejected without running a line of its code.
 | `description` | string | no | Shown in the marketplace's own preview panel — write this for a real reader, not just internal notes. |
 | `sdkVersion` | string | yes | Which `ares-sdk` major generation this plugin targets. Exact-match gate today (a single string, e.g. `"1"`) — not yet a real range, see `PluginService`'s own doc comment for why. |
 | `icon` / `iconLight` | string | no | A URL, or an `ares-ui`-relative path (e.g. `/img/sources/nmap.svg`) if you've added a bundled icon there. `iconLight` is an optional light-theme override; omit it if your `icon` already reads fine on both themes. |
-| `dependsOn` | array of `{pluginId, minVersion?, maxVersion?}` | no | Other plugins this one requires already installed + enabled. Either version bound may be omitted for "no constraint on that side". |
+| `dependsOn` | array of `{pluginId, minVersion?, maxVersion?}` | no | Other plugins this one requires. Ares installs, enables or (after confirmation) updates them from the enabled repositories when this one is installed. Either version bound may be omitted for "no constraint on that side". |
 | `providesExtensionPoints` | array of FQCN strings | no | Interfaces *this* plugin declares for other plugins to implement — see `PluginExtensionRegistry` below. Empty unless you're building a "base" plugin others extend. |
 | `ownedPathPrefixes` | array of strings | no | URL path prefixes your own `PluginRestController`(s) own (e.g. `/api/v1/projects/*/my-thing`) — lets a request to a disabled/uninstalled plugin's route get a clear "this plugin isn't loaded" error instead of a bare 404. |
 | `minAresApiVersion` / `maxAresApiVersion` | string | no | Inclusive bounds on the running instance's own product version (`ares-core`'s `api` version — see `VersionsController` — NOT `sdkVersion`, which gates the plugin SPI itself). Omit either side for "no constraint on that side". |
@@ -273,6 +273,32 @@ then just implements your interface and lists its own implementation under
 working example, and `ares-plugin-bughunting-hackerone`/`-intigriti` for the dependent side.
 
 `META-INF/services/com.martecyber.ares.plugins.PluginExtensionRegistry`
+
+### `AssetTypeProvider`
+
+Adds your own asset types and relationships, declaratively (see the javadoc of `AssetTypeSpec`
+and `AssetLinkSpec` in `com.martecyber.ares.assets`). Core handles validation, asset codes, the
+relationship matrix, scope propagation, AQL (`<type>.<field>`) and the UI.
+
+```java
+public class MyAssetTypes implements AssetTypeProvider {
+    public List<AssetTypeSpec> assetTypes() {
+        return List.of(new AssetTypeSpec("my_bucket", "BUCKET", "Bucket", "pi-box", "#3080d0",
+            true, "name", List.of(new AssetFieldSpec("region", "Region"))));
+    }
+    public List<AssetLinkSpec> assetLinks() {
+        return List.of(new AssetLinkSpec("my_bucket_domain", "Served via domain",
+            Set.of("my_bucket"), Set.of(AssetType.DOMAIN), AssetLinkSpec.ScopePropagation.NONE));
+    }
+}
+```
+
+`META-INF/services/com.martecyber.ares.assets.AssetTypeProvider`
+
+A dependent plugin just uses the base plugin's type and link keys in its `ParsedAsset`s and links,
+and may declare relationships to those types. Disabling or uninstalling a plugin keeps its
+existing assets readable; only manual creation of its types stops. Keys are stored on assets, so
+never rename them.
 
 ## Agent-executed scan tools: `agent-tools.json`
 
